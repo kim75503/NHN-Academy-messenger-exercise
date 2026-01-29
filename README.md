@@ -7,7 +7,7 @@
 <details>
 <summary><strong> Maven - 프로젝트 구성 </strong></summary>
 
-1) Maven 추천: 멀티모듈로 가는 게 베스트
+## 1) Maven 추천: 멀티모듈로 가는 게 베스트
 
 한 레포 안에 모듈 3~4개로 나누면 **공유 코드(protocol, DTO, 에러코드)**를 깔끔하게 같이 씀.
 
@@ -19,7 +19,7 @@ messenger-client-console/ # 콘솔 클라
 messenger-client-gui/     # GUI 클라(JavaFX or Swing)
 
 
-2) 공통 모듈 messenger-common 패키지/클래스
+## 2) 공통 모듈 messenger-common 패키지/클래스
 
 - 서버/클라 모두가 알아야 하는 것
 
@@ -65,7 +65,7 @@ com.aiot.messenger.common.util
 - IdGenerator (requestId/roomId 용)
 
 
-3) 서버 messenger-server 패키지/클래스
+## 3) 서버 messenger-server 패키지/클래스
 
 - 서버는 “연결 관리 + 라우팅 + 상태(유저/방)”가 핵심
 
@@ -119,7 +119,7 @@ com.aiot.messenger.server.model
 * Room { roomId, name, members(Set) }
 
 
-4) 콘솔 클라 messenger-client-console 패키지/클래스
+## 4) 콘솔 클라 messenger-client-console 패키지/클래스
 
 - 콘솔 클라는 “UI(입력) + 네트워크 + 상태” 분리만 해도 성공함.
 
@@ -150,7 +150,7 @@ com.aiot.messenger.client.net
 * CommandParser : /join 1, /w user hi 같은 명령 지원하면 여기서
 
 
-5) GUI 클라 messenger-client-gui 패키지/클래스 
+## 5) GUI 클라 messenger-client-gui 패키지/클래스 
 
 **패키지(JavaFX)**
 
@@ -161,7 +161,7 @@ com.aiot.messenger.client.gui.viewmodel
 com.aiot.messenger.client.net / client.core는 콘솔과 공유 가능
 
 
-6) 기능별로 “어느 클래스에서 처리하는지” 매핑
+## 6) 기능별로 “어느 클래스에서 처리하는지” 매핑
 
 **로그인/로그아웃**
 
