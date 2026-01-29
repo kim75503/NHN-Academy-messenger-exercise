@@ -11,12 +11,12 @@
 
 한 레포 안에 모듈 3~4개로 나누면 **공유 코드(protocol, DTO, 에러코드)**를 깔끔하게 같이 씀.
 
-messenger/
-pom.xml (parent)
-messenger-common/         # 프로토콜/DTO/유틸 (공유)
-messenger-server/         # 서버
-messenger-client-console/ # 콘솔 클라
-messenger-client-gui/     # GUI 클라(JavaFX or Swing)
+* messenger/
+* pom.xml (parent)
+* messenger-common/         # 프로토콜/DTO/유틸 (공유)
+* messenger-server/         # 서버
+* messenger-client-console/ # 콘솔 클라
+* messenger-client-gui/     # GUI 클라(JavaFX or Swing)
 
 
 ## 2) 공통 모듈 messenger-common 패키지/클래스
@@ -25,10 +25,10 @@ messenger-client-gui/     # GUI 클라(JavaFX or Swing)
 
 **패키지**
 
-com.aiot.messenger.common.protocol
-com.aiot.messenger.common.dto
-com.aiot.messenger.common.error
-com.aiot.messenger.common.util
+* com.aiot.messenger.common.protocol
+* com.aiot.messenger.common.dto
+* com.aiot.messenger.common.error
+* com.aiot.messenger.common.util
 
 ### 핵심 클래스들
 
@@ -71,12 +71,12 @@ com.aiot.messenger.common.util
 
 **패키지**
 
-com.aiot.messenger.server
-com.aiot.messenger.server.net
-com.aiot.messenger.server.handler
-com.aiot.messenger.server.service
-com.aiot.messenger.server.store
-com.aiot.messenger.server.model
+* com.aiot.messenger.server
+* com.aiot.messenger.server.net
+* com.aiot.messenger.server.handler
+* com.aiot.messenger.server.service
+* com.aiot.messenger.server.store
+* com.aiot.messenger.server.model
 
 ### 클래스 구조
 
@@ -125,10 +125,10 @@ com.aiot.messenger.server.model
 
 **패키지**
 
-com.aiot.messenger.client.console
-com.aiot.messenger.client.console.ui
-com.aiot.messenger.client.core (※ GUI도 같이 쓰고 싶으면 core를 common처럼 사용 가능)
-com.aiot.messenger.client.net
+* com.aiot.messenger.client.console
+* com.aiot.messenger.client.console.ui
+* com.aiot.messenger.client.core (※ GUI도 같이 쓰고 싶으면 core를 common처럼 사용 가능)
+* com.aiot.messenger.client.net
 
 ### 클래스구조
 
@@ -154,11 +154,11 @@ com.aiot.messenger.client.net
 
 **패키지(JavaFX)**
 
-com.aiot.messenger.client.gui
-com.aiot.messenger.client.gui.controller
-com.aiot.messenger.client.gui.view
-com.aiot.messenger.client.gui.viewmodel 
-com.aiot.messenger.client.net / client.core는 콘솔과 공유 가능
+* com.aiot.messenger.client.gui
+* com.aiot.messenger.client.gui.controller
+* com.aiot.messenger.client.gui.view
+* com.aiot.messenger.client.gui.viewmodel
+* com.aiot.messenger.client.net / client.core는 콘솔과 공유 가능
 
 
 ## 6) 기능별로 “어느 클래스에서 처리하는지” 매핑
