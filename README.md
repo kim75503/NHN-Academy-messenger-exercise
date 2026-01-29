@@ -12,13 +12,6 @@ test
 </details>
 
 <details>
-<summary><strong> Maven - 프로젝트 구성 </strong></summary>
-
-test
-
-</details>
-
-<details>
 <summary><strong> 로그인  </strong></summary>
 
 test
