@@ -25,10 +25,10 @@
 
 **패키지**
 
-* com.aiot.messenger.common.protocol
-* com.aiot.messenger.common.dto
-* com.aiot.messenger.common.error
-* com.aiot.messenger.common.util
+* com.nhnacademy.messenger.common.protocol
+* com.nhnacademy.messenger.common.dto
+* com.nhnacademy.messenger.common.error
+* com.nhnacademy.messenger.common.util
 
 ### 핵심 클래스들
 
@@ -71,12 +71,12 @@
 
 **패키지**
 
-* com.aiot.messenger.server
-* com.aiot.messenger.server.net
-* com.aiot.messenger.server.handler
-* com.aiot.messenger.server.service
-* com.aiot.messenger.server.store
-* com.aiot.messenger.server.model
+* com.nhnacademy.messenger.server
+* com.nhnacademy.messenger.server.net
+* com.nhnacademy.messenger.server.handler
+* com.nhnacademy.messenger.server.service
+* com.nhnacademy.messenger.server.store
+* com.nhnacademy.messenger.server.model
 
 ### 클래스 구조
 
@@ -125,10 +125,10 @@
 
 **패키지**
 
-* com.aiot.messenger.client.console
-* com.aiot.messenger.client.console.ui
-* com.aiot.messenger.client.core (※ GUI도 같이 쓰고 싶으면 core를 common처럼 사용 가능)
-* com.aiot.messenger.client.net
+* com.nhnacademy.messenger.client.console
+* com.nhnacademy.messenger.client.console.ui
+* com.nhnacademy.messenger.client.core (※ GUI도 같이 쓰고 싶으면 core를 common처럼 사용 가능)
+* com.nhnacademy.messenger.client.net
 
 ### 클래스구조
 
@@ -154,11 +154,11 @@
 
 **패키지(JavaFX)**
 
-* com.aiot.messenger.client.gui
-* com.aiot.messenger.client.gui.controller
-* com.aiot.messenger.client.gui.view
-* com.aiot.messenger.client.gui.viewmodel
-* com.aiot.messenger.client.net / client.core는 콘솔과 공유 가능
+* com.nhnacademy.messenger.client.gui
+* com.nhnacademy.messenger.client.gui.controller
+* com.nhnacademy.messenger.client.gui.view
+* com.nhnacademy.messenger.client.gui.viewmodel
+* com.nhnacademy.messenger.client.net / client.core는 콘솔과 공유 가능
 
 
 ## 6) 기능별로 “어느 클래스에서 처리하는지” 매핑
