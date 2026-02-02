@@ -17,7 +17,7 @@
 * messenger-server/         # 서버
 * messenger-client-console/ # 콘솔 클라
 * messenger-client-gui/     # GUI 클라(JavaFX or Swing)
-
+* auth-server/              # 인증 
 
 ## 2) 공통 모듈 messenger-common 패키지/클래스
 
