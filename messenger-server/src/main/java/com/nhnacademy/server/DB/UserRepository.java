@@ -1,0 +1,4 @@
+package com.nhnacademy.server.DB;
+
+public class UserRepository {
+}
