@@ -40,6 +40,7 @@ public class LoginHandler implements MessageHandler{
 
         Header handler = new Header(MessageType.LOGIN, Instant.now(), null, true);
         LoginSuccessData respData = new LoginSuccessData(user.getUserId(), sessionId, "환영합니다!");
+        user.setOnline(true);
         connection.send(new Envelope<>(handler, respData));
     }
 }

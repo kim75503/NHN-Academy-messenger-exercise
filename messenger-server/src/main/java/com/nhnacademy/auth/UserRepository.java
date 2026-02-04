@@ -1,5 +1,6 @@
 package com.nhnacademy.auth;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,4 +18,6 @@ public class UserRepository {
     public Optional<UserRecord> findById(String userId){
         return Optional.ofNullable(users.get(userId));
     }
+
+    public Map<String, UserRecord> findAll(){return new HashMap<>(users);}
 }

@@ -14,7 +14,7 @@ import java.util.Scanner;
 
 public class ClientApp {
 
-    public static  void main(String[] args) throws Exception{
+    public static void main(String[] args) throws Exception{
         String host = "localhost";
         int port = 9000;
 
@@ -64,6 +64,30 @@ public class ClientApp {
                 System.out.println("[클라이언트] 예상치 못한 응답: " + loginResp.getHeader().getType());
                 return;
             }
+
+            // User-List
+            Envelope<Object> userListReq = new Envelope<>(
+                    new Header(MessageType.USER_LIST, Instant.now(), session.getSessionId(), null),
+                    null
+            );
+            client.send(userListReq);
+
+            Envelope<?> userListResp = client.receive();
+            if(userListResp != null
+                    && Boolean.TRUE.equals(userListResp.getHeader().getSuccess())
+                    && userListResp.getHeader().getType() == MessageType.USER_LIST){
+
+                var users = envelopeMapper.toUserInfoList(userListResp);
+
+                System.out.println("[클라이언트] 유저 목록: ");
+                for(var u : users){
+                    System.out.println(" - " + u.getId() + " ("+ u.getName() + ") online = " + u.isOnline());
+                }
+            }else if (userListResp != null && userListResp.getHeader().getType() == MessageType.ERROR){
+                ErrorData e = JsonCodec.defaultMapper().convertValue(userListResp.getData(), ErrorData.class);
+                System.out.println("[클라이언트] 유저 목록 불러오기 실패: " + e.getCode()+ " / "  + e.getMessage());
+            }
+
 
             //로그아웃 테스트
             System.out.println("로그아웃 하시겠 습니까? (enter)");

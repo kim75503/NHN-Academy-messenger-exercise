@@ -49,6 +49,11 @@ public final class EnvelopeMapper {
         return (T) mapper.convertValue(raw, clazz);
     }
 
+    public ErrorData toErrorData(Envelope<?> envelope){
+        Object raw = envelope.getData();
+        return mapper.convertValue(raw, ErrorData.class);
+    }
+
     /**
      * USER-LIST 성공 응답처럼 data가 List<UserInfo>인 케이스
      */
@@ -56,4 +61,5 @@ public final class EnvelopeMapper {
         Object raw = envelope.getData();
         return mapper.convertValue(raw, new TypeReference<List<UserInfo>>() {});
     }
+
 }
