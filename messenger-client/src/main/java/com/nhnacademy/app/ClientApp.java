@@ -28,9 +28,14 @@ public class ClientApp {
         ClientSession session = new ClientSession();
 
         CommandRegistry registry = new CommandRegistry();
+        registry.register(new HelpCommand());
         registry.register(new LoginCommand());
         registry.register(new LogoutCommand());
         registry.register(new UserListCommand());
+        registry.register(new ChatRoomCreateCommand());
+        registry.register(new ChatRoomEnterCommand());
+        registry.register(new ChatRoomExitCommand());
+        registry.register(new ChatRoomListCommand());
 
         CommandParser parser = new CommandParser();
 

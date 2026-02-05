@@ -34,8 +34,9 @@ public class UserListCommand implements Command{
         List<UserInfo> users = ctx.api().convertData(resp.getData(), new TypeReference<List<UserInfo>>() {});
 
         System.out.println("[클라이언트] 유저 목록: ");
-        for(UserInfo u : users){
-            System.out.println(" - " + u.getId() + " ("+ u.getName() + ") 접속상태 = " + (u.isOnline() ? "온라인" : "오프라인"));
+        for (UserInfo u : users) {
+            System.out.printf(" - %-5s (%s) 접속상태 = %-6s%n", u.getId(), u.getName(), u.isOnline() ? "온라인" : "오프라인");
+
         }
     }
 }

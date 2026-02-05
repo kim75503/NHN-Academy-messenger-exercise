@@ -18,9 +18,9 @@ public class CommandRegistry {
     public String helpText(){
         StringBuilder sb = new StringBuilder();
         for( Command c : map.values()){
-            sb.append(String.format("%-10s - %s%n", c.name(), c.help()));
+            sb.append(String.format("%-15s - %s%n", c.name(), c.help()));
         }
-        sb.append(String.format("%-10s - %s%n", "/exit", "프로그램 종료"));
+        sb.append(String.format("%-15s - %s%n", "/exit", "프로그램 종료"));
         return sb.toString();
     }
 
