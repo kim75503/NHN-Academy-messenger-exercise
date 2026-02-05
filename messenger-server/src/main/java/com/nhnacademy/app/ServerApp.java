@@ -1,12 +1,15 @@
 package com.nhnacademy.app;
 
+import com.nhnacademy.auth.ConnectionRegistry;
 import com.nhnacademy.auth.SessionManager;
 import com.nhnacademy.auth.UserRepository;
 import com.nhnacademy.codec.JsonCodec;
 import com.nhnacademy.dispatch.HandlerFactory;
 import com.nhnacademy.dispatch.MessageDispatcher;
+import com.nhnacademy.dispatch.RoomBroadcaster;
 import com.nhnacademy.net.ClientConnection;
 import com.nhnacademy.net.TcpServer;
+import com.nhnacademy.room.RoomManager;
 
 public class ServerApp {
     public static void main(String[] args) throws Exception{
@@ -15,8 +18,11 @@ public class ServerApp {
         JsonCodec jsonCodec = new JsonCodec(JsonCodec.defaultMapper());
         UserRepository userRepository = new UserRepository();
         SessionManager sessionManager = new SessionManager();
+        RoomManager roomManager = new RoomManager();
+        ConnectionRegistry registry = new ConnectionRegistry();
+        RoomBroadcaster broadcaster = new RoomBroadcaster(registry);
 
-        HandlerFactory factory = new HandlerFactory(userRepository, sessionManager);
+        HandlerFactory factory = new HandlerFactory(userRepository, sessionManager, roomManager, registry,broadcaster);
         MessageDispatcher dispatcher = new MessageDispatcher(sessionManager, factory);
 
         TcpServer server = new TcpServer(port);

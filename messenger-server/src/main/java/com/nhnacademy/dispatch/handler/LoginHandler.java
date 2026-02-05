@@ -2,6 +2,7 @@ package com.nhnacademy.dispatch.handler;
 
 import com.nhnacademy.DTO.request.LoginRequest;
 import com.nhnacademy.DTO.response.LoginSuccessData;
+import com.nhnacademy.auth.ConnectionRegistry;
 import com.nhnacademy.auth.SessionManager;
 import com.nhnacademy.auth.UserRecord;
 import com.nhnacademy.auth.UserRepository;
@@ -14,10 +15,12 @@ import java.util.logging.Handler;
 public class LoginHandler implements MessageHandler{
     private final UserRepository userRepository;
     private final SessionManager sessionManager;
+    private final ConnectionRegistry registry;
 
-    public LoginHandler(UserRepository userRepository, SessionManager sessionManager){
+    public LoginHandler(UserRepository userRepository, SessionManager sessionManager,ConnectionRegistry registry){
         this.userRepository = userRepository;
         this.sessionManager = sessionManager;
+        this.registry = registry;
     }
 
     @Override
@@ -40,7 +43,7 @@ public class LoginHandler implements MessageHandler{
 
         Header handler = new Header(MessageType.LOGIN, Instant.now(), null, true);
         LoginSuccessData respData = new LoginSuccessData(user.getUserId(), sessionId, "환영합니다!");
-        user.setOnline(true);
+        user.setOnline(true); registry.register(user.getUserId(), connection);
         connection.send(new Envelope<>(handler, respData));
     }
 }

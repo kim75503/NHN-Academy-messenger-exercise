@@ -32,7 +32,10 @@ public class ChatRoomListCommand implements Command {
             System.out.println(" - (없음)");
         } else {
             for(var r : data.getRooms()){
-                System.out.printf(" - %s | %-10s | users = %d%n", r.getRoomId(), r.getRoomName(), r.getUserCount());
+                String members = (r.getParticipants() == null || r.getParticipants().isEmpty()) ? "{}"
+                        : "{" + String.join(", ", r.getParticipants()) + "}";
+
+                System.out.printf(" - %s | %-10s | 참여자 = %d명 | 맴버 : %s%n", r.getRoomId(), r.getRoomName(), r.getUserCount(),members);
             }
         }
 

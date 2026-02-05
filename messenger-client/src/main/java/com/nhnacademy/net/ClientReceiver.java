@@ -46,12 +46,12 @@ public class ClientReceiver implements Runnable{
 
         if (t == MessageType.PUSH_ROOM_ENTER) {
             System.out.printf(
-                    "%n[알림] %s이(가) 입장 하였습니다. |%d번 : 방 /현재 인원 : %d|%n> ",
+                    "%n[알림] %s이(가) 입장 하였습니다. |%d번 방 /현재 인원 : %d|%n> ",
                     d.getUserId(), d.getRoomId(), d.getUserCount()
             );
         } else if (t == MessageType.PUSH_ROOM_EXIT) {
             System.out.printf(
-                    "%n[알림] %s이(가) 나갔습니다. |%d번 : 방 /남은 인원 : %d|%n> ",
+                    "%n[알림] %s이(가) 나갔습니다. |%d번 방 /남은 인원 : %d|%n> ",
                     d.getUserId(), d.getRoomId(), d.getUserCount()
             );
         }

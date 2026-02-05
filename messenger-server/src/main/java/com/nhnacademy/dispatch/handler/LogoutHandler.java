@@ -1,6 +1,7 @@
 package com.nhnacademy.dispatch.handler;
 
 import com.nhnacademy.DTO.response.LogoutSuccessData;
+import com.nhnacademy.auth.ConnectionRegistry;
 import com.nhnacademy.auth.SessionManager;
 import com.nhnacademy.auth.UserRepository;
 import com.nhnacademy.net.ClientConnection;
@@ -14,9 +15,11 @@ import java.time.Instant;
 public class LogoutHandler implements MessageHandler{
     private final SessionManager sessionManager;
     private final UserRepository userRepository;
-    public LogoutHandler(UserRepository userRepository, SessionManager sessionManager){
+    private final ConnectionRegistry registry;
+    public LogoutHandler(UserRepository userRepository, SessionManager sessionManager, ConnectionRegistry registry){
         this.userRepository = userRepository;
         this.sessionManager = sessionManager;
+        this.registry = registry;
 
     }
 
@@ -27,6 +30,7 @@ public class LogoutHandler implements MessageHandler{
 
         if (userId != null) {
             userRepository.findById(userId).ifPresent(u -> u.setOnline(false));
+            registry.unregister(userId);
         }
         sessionManager.invalidate(sessionId);
 
