@@ -7,6 +7,7 @@ import com.nhnacademy.codec.JsonCodec;
 import com.nhnacademy.dispatch.HandlerFactory;
 import com.nhnacademy.dispatch.MessageDispatcher;
 import com.nhnacademy.dispatch.RoomBroadcaster;
+import com.nhnacademy.message.MessageStore;
 import com.nhnacademy.net.ClientConnection;
 import com.nhnacademy.net.TcpServer;
 import com.nhnacademy.room.RoomManager;
@@ -23,8 +24,9 @@ public class ServerApp {
         ConnectionRegistry registry = new ConnectionRegistry();
         RoomBroadcaster broadcaster = new RoomBroadcaster(registry);
         IdGenerator messageIdGenerator = new IdGenerator();
+        MessageStore messageStore = new MessageStore(10_000);
 
-        HandlerFactory factory = new HandlerFactory(userRepository, sessionManager, roomManager, registry,broadcaster,messageIdGenerator);
+        HandlerFactory factory = new HandlerFactory(userRepository, sessionManager, roomManager, registry,broadcaster,messageIdGenerator,messageStore);
         MessageDispatcher dispatcher = new MessageDispatcher(sessionManager, factory);
 
         TcpServer server = new TcpServer(port);

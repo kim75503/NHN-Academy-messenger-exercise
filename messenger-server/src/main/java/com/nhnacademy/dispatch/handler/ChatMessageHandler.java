@@ -6,7 +6,10 @@ import com.nhnacademy.DTO.response.ChatMessageBroadcastData;
 import com.nhnacademy.DTO.response.ChatMessageSuccessData;
 import com.nhnacademy.auth.ConnectionRegistry;
 import com.nhnacademy.auth.SessionManager;
+import com.nhnacademy.auth.UserRepository;
 import com.nhnacademy.codec.JsonCodec;
+import com.nhnacademy.message.MessageStore;
+import com.nhnacademy.message.StoredMessage;
 import com.nhnacademy.net.ClientConnection;
 import com.nhnacademy.protocol.*;
 import com.nhnacademy.room.ChatRoom;
@@ -20,15 +23,20 @@ public class ChatMessageHandler implements MessageHandler{
     private final SessionManager sessionManager;
     private final ConnectionRegistry registry;
     private final IdGenerator messageIdGenerator;
+    private final MessageStore messageStore;
+    private final UserRepository userRepository;
 
     ObjectMapper om = JsonCodec.defaultMapper();
     private final EnvelopeMapper mapper = new EnvelopeMapper(om);
 
-    public ChatMessageHandler(RoomManager roomManager, SessionManager sessionManager, ConnectionRegistry registry, IdGenerator messageIdGenerator){
+    public ChatMessageHandler(RoomManager roomManager, SessionManager sessionManager, ConnectionRegistry registry,
+                              IdGenerator messageIdGenerator, MessageStore messageStore, UserRepository userRepository){
         this.roomManager = roomManager;
         this.sessionManager = sessionManager;
         this.registry = registry;
         this.messageIdGenerator = messageIdGenerator;
+        this.messageStore = messageStore;
+        this.userRepository =userRepository;
     }
 
     @Override
@@ -54,6 +62,12 @@ public class ChatMessageHandler implements MessageHandler{
 
         long messageId = messageIdGenerator.nextId();
 
+        String senderName = userRepository.findById(senderId)
+                .map(u -> u.getName())
+                .orElse(senderId);
+
+        messageStore.append(new StoredMessage(messageId, data.getRoomId(), senderId, senderName, Instant.now(), data.getMessage()));
+
         Header ackHeader = new Header(MessageType.CHAT_MESSAGE, Instant.now(), null,true);
         connection.send(new Envelope<>(ackHeader, new ChatMessageSuccessData(data.getRoomId(),messageId)));
 
@@ -62,6 +76,7 @@ public class ChatMessageHandler implements MessageHandler{
                 pushHeader,
                 new ChatMessageBroadcastData(data.getRoomId(), messageId, senderId, data.getMessage(), Instant.now())
         );
+
 
         for(String userId : room.getParticipants()){
             ClientConnection target = registry.get(userId);
