@@ -2,6 +2,7 @@ package com.nhnacademy.net;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nhnacademy.DTO.response.ChatMessageBroadcastData;
+import com.nhnacademy.DTO.response.PrivateMessagePushData;
 import com.nhnacademy.DTO.response.PushRoomEventData;
 import com.nhnacademy.codec.JsonCodec;
 import com.nhnacademy.protocol.Envelope;
@@ -64,7 +65,8 @@ public class ClientReceiver implements Runnable{
     private boolean isPush(MessageType type) {
         return type == MessageType.PUSH_ROOM_ENTER
                 || type == MessageType.PUSH_ROOM_EXIT
-                || type == MessageType.PUSH_NEW_MESSAGE;
+                || type == MessageType.PUSH_NEW_MESSAGE
+                || type == MessageType.PUSH_PRIVATE_MESSAGE;
     }
 
     private void handlePush(Envelope<?> env, MessageType type) {
@@ -86,7 +88,15 @@ public class ClientReceiver implements Runnable{
 
             System.out.printf("[%d번 방] %s : %s (messageId=%d)%n",
                     d.getRoomId(), d.getSenderId(), d.getContent(), d.getMessageId());
+        } else if (type == MessageType.PUSH_PRIVATE_MESSAGE) {
+            PrivateMessagePushData data =
+                    om.convertValue(env.getData(), PrivateMessagePushData.class);
+
+            System.out.println();
+            System.out.println("[귓속말] " + data.getSenderId() + " -> " + data.getReceiverId()
+                    + " : " + data.getContent() + " (messageId=" + data.getMessageId() + ")");
         }
+
 
         System.out.print("> ");
     }

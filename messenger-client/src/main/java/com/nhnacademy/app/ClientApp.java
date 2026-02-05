@@ -41,6 +41,7 @@ public class ClientApp {
         registry.register(new ChatRoomExitCommand());
         registry.register(new ChatRoomListCommand());
         registry.register(new ChatMessageCommand());
+        registry.register(new PrivateMessageCommand());
 
         CommandParser parser = new CommandParser();
 

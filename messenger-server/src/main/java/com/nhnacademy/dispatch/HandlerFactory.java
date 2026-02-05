@@ -23,6 +23,7 @@ public class HandlerFactory {
         handlers.put(MessageType.CHAT_ROOM_ENTER, new ChatRoomEnterHandler(roomManager, sessionManager,broadcaster));
         handlers.put(MessageType.CHAT_ROOM_EXIT, new ChatRoomExitHandler(roomManager, sessionManager,broadcaster));
         handlers.put(MessageType.CHAT_MESSAGE, new ChatMessageHandler(roomManager,sessionManager,registry,messageIdGenerator ));
+        handlers.put(MessageType.PRIVATE_MESSAGE, new PrivateMessageHandler(sessionManager,userRepository,registry, messageIdGenerator));
         //여기 다른 기능 추가 등록
     }
 

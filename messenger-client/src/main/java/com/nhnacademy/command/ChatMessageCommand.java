@@ -23,7 +23,7 @@ public class ChatMessageCommand implements Command{
         System.out.print("방 번호: ");
         long roomId = Long.parseLong(sc.nextLine());
 
-        System.out.print("입력 : ");
+        System.out.print("메세지 : ");
         String message = sc.nextLine().trim();
 
 
