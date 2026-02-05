@@ -10,6 +10,7 @@ import com.nhnacademy.dispatch.RoomBroadcaster;
 import com.nhnacademy.net.ClientConnection;
 import com.nhnacademy.net.TcpServer;
 import com.nhnacademy.room.RoomManager;
+import com.nhnacademy.util.IdGenerator;
 
 public class ServerApp {
     public static void main(String[] args) throws Exception{
@@ -21,8 +22,9 @@ public class ServerApp {
         RoomManager roomManager = new RoomManager();
         ConnectionRegistry registry = new ConnectionRegistry();
         RoomBroadcaster broadcaster = new RoomBroadcaster(registry);
+        IdGenerator messageIdGenerator = new IdGenerator();
 
-        HandlerFactory factory = new HandlerFactory(userRepository, sessionManager, roomManager, registry,broadcaster);
+        HandlerFactory factory = new HandlerFactory(userRepository, sessionManager, roomManager, registry,broadcaster,messageIdGenerator);
         MessageDispatcher dispatcher = new MessageDispatcher(sessionManager, factory);
 
         TcpServer server = new TcpServer(port);
