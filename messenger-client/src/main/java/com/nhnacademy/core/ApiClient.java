@@ -9,21 +9,23 @@ import com.nhnacademy.protocol.ErrorData;
 import com.nhnacademy.protocol.MessageType;
 
 import java.io.IOException;
+import java.util.concurrent.BlockingQueue;
 
 public class ApiClient {
     private final TcpClient client;
     private final EnvelopeMapper mapper;
     private final ObjectMapper om;
-
-    public ApiClient(TcpClient client, EnvelopeMapper mapper, ObjectMapper om){
+    private final BlockingQueue<Envelope<?>> responseQueue;
+    public ApiClient(TcpClient client, EnvelopeMapper mapper, ObjectMapper om, BlockingQueue<Envelope<?>> responseQueue){
         this.client = client;
         this.mapper = mapper;
         this.om = om;
+        this.responseQueue = responseQueue;
     }
 
-    public Envelope<?> request(Envelope<?> req) throws IOException{
+    public Envelope<?> request(Envelope<?> req) throws IOException, InterruptedException{
         client.send(req);
-        Envelope<?> resp = client.receive();
+        Envelope<?> resp = responseQueue.take();
         if(resp.getHeader() != null && resp.getHeader().getType() == MessageType.ERROR){
             ErrorData e = om.convertValue(resp.getData(), ErrorData.class);
             throw new ResponseException(e.getCode(), e.getMessage());
@@ -31,7 +33,7 @@ public class ApiClient {
         return resp;
     }
 
-    public <T> T requestAndParse(Envelope<?> req, MessageType expectedType, Class<T> Clazz) throws IOException {
+    public <T> T requestAndParse(Envelope<?> req, MessageType expectedType, Class<T> Clazz) throws IOException, InterruptedException {
         Envelope<?> resp = request(req);
 
         if(!Boolean.TRUE.equals(resp.getHeader().getSuccess()))

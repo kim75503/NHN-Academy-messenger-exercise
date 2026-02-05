@@ -17,7 +17,7 @@ public class LoginCommand implements Command{
     @Override public boolean requiresLogin() { return false;}
 
     @Override
-    public void execute(ClientContext ctx, Scanner sc, String[] args) throws IOException {
+    public void execute(ClientContext ctx, Scanner sc, String[] args) throws IOException, InterruptedException {
         if(ctx.session().isLoggedIn()){
             System.out.println("[클라이언트] 이미 로그인 됨: " + ctx.session().getUserId());
             return;

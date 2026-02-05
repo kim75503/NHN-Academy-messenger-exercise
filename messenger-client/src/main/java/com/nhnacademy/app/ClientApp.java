@@ -9,12 +9,15 @@ import com.nhnacademy.codec.JsonCodec;
 import com.nhnacademy.command.*;
 import com.nhnacademy.core.ClientContext;
 import com.nhnacademy.core.ResponseException;
+import com.nhnacademy.net.ClientReceiver;
 import com.nhnacademy.net.TcpClient;
 import com.nhnacademy.protocol.*;
 import com.nhnacademy.state.ClientSession;
 
 import java.time.Instant;
 import java.util.Scanner;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 
 public class ClientApp {
 
@@ -26,6 +29,7 @@ public class ClientApp {
         JsonCodec jsonCodec = new JsonCodec(om);
         EnvelopeMapper mapper = new EnvelopeMapper(om);
         ClientSession session = new ClientSession();
+        BlockingQueue<Envelope<?>> responseQueue = new LinkedBlockingQueue<>();
 
         CommandRegistry registry = new CommandRegistry();
         registry.register(new HelpCommand());
@@ -42,7 +46,11 @@ public class ClientApp {
         try (TcpClient client = new TcpClient(host, port, jsonCodec);
              Scanner sc = new Scanner(System.in)) {
 
-            ClientContext ctx = new ClientContext(client, jsonCodec, om, mapper, session);
+            ClientReceiver receiver = new ClientReceiver(client, responseQueue, om);
+            Thread t = new Thread(receiver, "client-receiver");
+            t.start();
+
+            ClientContext ctx = new ClientContext(client, jsonCodec, om, mapper, session, responseQueue);
 
             System.out.println("[클라이언트]가 " + host + " : " + port + "에 연결됨");
             System.out.println(registry.helpText());
