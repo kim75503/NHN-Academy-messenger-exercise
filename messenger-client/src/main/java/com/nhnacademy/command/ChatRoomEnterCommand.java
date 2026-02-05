@@ -28,7 +28,6 @@ public class ChatRoomEnterCommand implements Command {
         );
 
         ChatRoomEnterSuccessData data = ctx.api().requestAndParse(req, MessageType.CHAT_ROOM_ENTER, ChatRoomEnterSuccessData.class);
-
         System.out.println("[클라이언트] 채팅방 입장 성공 - 방 번호 : "+ data.getRoomId());
         System.out.println("[클라이언트] 현재 참여자 : " );
         for(String u : data.getUsers()){

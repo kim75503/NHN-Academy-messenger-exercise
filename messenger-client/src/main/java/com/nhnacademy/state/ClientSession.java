@@ -20,4 +20,5 @@ public class ClientSession {
         this.userId = null;
         this.sessionId = null;
     }
+
 }

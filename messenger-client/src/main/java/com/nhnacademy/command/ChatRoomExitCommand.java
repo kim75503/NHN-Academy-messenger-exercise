@@ -27,7 +27,6 @@ public class ChatRoomExitCommand implements Command {
         );
 
         ChatRoomExitSuccessData data = ctx.api().requestAndParse(req, MessageType.CHAT_ROOM_EXIT, ChatRoomExitSuccessData.class);
-
         System.out.println("[클라이언트] 채팅방 나가기 성공 - 방 번호 : "+ data.getRoomId());
         System.out.println("[클라이언트] " + data.getMessage() );
 

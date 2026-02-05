@@ -22,6 +22,7 @@ public class HelpCommand implements Command{
         registry.register(new ChatRoomEnterCommand());
         registry.register(new ChatRoomExitCommand());
         registry.register(new ChatRoomListCommand());
+        registry.register(new ChatMessageCommand());
 
         System.out.println("사용 가능한 명령어:");
         System.out.println(registry.helpText());

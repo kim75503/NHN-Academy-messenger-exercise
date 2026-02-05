@@ -40,13 +40,14 @@ public class ClientApp {
         registry.register(new ChatRoomEnterCommand());
         registry.register(new ChatRoomExitCommand());
         registry.register(new ChatRoomListCommand());
+        registry.register(new ChatMessageCommand());
 
         CommandParser parser = new CommandParser();
 
         try (TcpClient client = new TcpClient(host, port, jsonCodec);
              Scanner sc = new Scanner(System.in)) {
 
-            ClientReceiver receiver = new ClientReceiver(client, responseQueue, om);
+            ClientReceiver receiver = new ClientReceiver(client, responseQueue, om,mapper);
             Thread t = new Thread(receiver, "client-receiver");
             t.start();
 
@@ -60,7 +61,10 @@ public class ClientApp {
                 ParsedCommand pc = parser.parse(sc.nextLine());
                 if (pc == null) continue;
 
-                if (pc.name().equalsIgnoreCase("/exit")) break;
+                if (pc.name().equalsIgnoreCase("/exit")) {
+                    receiver.stop();
+                    break;
+                }
 
                 Command cmd = registry.find(pc.name());
                 if (cmd == null) {
