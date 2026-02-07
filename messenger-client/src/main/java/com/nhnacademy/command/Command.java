@@ -9,5 +9,5 @@ public interface Command {
     String help();           // 도움말
     boolean requiresLogin(); // 로그인 필요 여부
 
-    void execute(ClientContext ctx, Scanner sc, String[] args) throws  Exception;
+    CommandResult execute(ClientContext ctx, String[] args) throws Exception;
 }

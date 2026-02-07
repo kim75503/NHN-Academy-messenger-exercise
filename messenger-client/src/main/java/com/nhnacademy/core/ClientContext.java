@@ -2,6 +2,7 @@ package com.nhnacademy.core;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nhnacademy.codec.JsonCodec;
+import com.nhnacademy.event.EventBus;
 import com.nhnacademy.net.TcpClient;
 import com.nhnacademy.protocol.Envelope;
 import com.nhnacademy.protocol.EnvelopeMapper;
@@ -17,13 +18,15 @@ public class ClientContext {
     private final ClientSession session;
     private final ApiClient api;
     private final BlockingQueue<Envelope<?>> responseQueue;
+    private final EventBus eventBus;
 
     public ClientContext(TcpClient client,
                          JsonCodec jsonCodec,
                          ObjectMapper objectMapper,
                          EnvelopeMapper envelopeMapper,
                          ClientSession session,
-                         BlockingQueue<Envelope<?>> responseQueue){
+                         BlockingQueue<Envelope<?>> responseQueue,
+                         EventBus eventBus){
         this.client = client;
         this.jsonCodec = jsonCodec;
         this.objectMapper = objectMapper;
@@ -31,6 +34,7 @@ public class ClientContext {
         this.session = session;
         this.responseQueue = responseQueue;
         this.api = new ApiClient(client, envelopeMapper, objectMapper, responseQueue);
+        this.eventBus = eventBus;
     }
 
     public TcpClient client(){ return client;}
@@ -38,4 +42,8 @@ public class ClientContext {
     public ObjectMapper om(){return objectMapper;}
     public ClientSession session(){ return session;}
     public ApiClient api(){return api;}
+    public EventBus eventBus() { return eventBus; }
+
 }
+
+

@@ -3,40 +3,35 @@ package com.nhnacademy.command;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.nhnacademy.DTO.response.UserInfo;
 import com.nhnacademy.core.ClientContext;
+import com.nhnacademy.event.ClientEvent;
 import com.nhnacademy.protocol.Envelope;
 import com.nhnacademy.protocol.Header;
 import com.nhnacademy.protocol.MessageType;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Scanner;
 
-public class UserListCommand implements Command{
-    @Override public String name(){ return "/userlist";};
-    @Override public String help(){ return "유저 목록 조회";}
-    @Override public boolean requiresLogin() { return true;}
+public class UserListCommand implements Command {
+    @Override public String name(){ return "/userlist"; }
+    @Override public String help(){ return "유저 목록 조회"; }
+    @Override public boolean requiresLogin(){ return true; }
 
     @Override
-    public void execute(ClientContext ctx, Scanner sc, String[] args)throws Exception{
-
+    public CommandResult execute(ClientContext ctx, String[] args) throws Exception {
         Envelope<Void> req = new Envelope<>(
                 new Header(MessageType.USER_LIST, Instant.now(), ctx.session().getSessionId(), null),
                 null
         );
 
         Envelope<?> resp = ctx.api().request(req);
-
-        if(!Boolean.TRUE.equals(resp.getHeader().getSuccess())
-                ||resp.getHeader().getType() != MessageType.USER_LIST){
-            throw new RuntimeException("[클라이언트] 유저 목록 불러오기 실패");
+        if (!Boolean.TRUE.equals(resp.getHeader().getSuccess())
+                || resp.getHeader().getType() != MessageType.USER_LIST) {
+            return new CommandResult.Error("CLIENT.USERLIST_FAILED", "유저 목록 불러오기 실패");
         }
 
         List<UserInfo> users = ctx.api().convertData(resp.getData(), new TypeReference<List<UserInfo>>() {});
+        ctx.eventBus().publish(new ClientEvent.UserListUpdated(users));
 
-        System.out.println("[클라이언트] 유저 목록: ");
-        for (UserInfo u : users) {
-            System.out.printf(" - %-5s (%s) 접속상태 = %-6s%n", u.getId(), u.getName(), u.isOnline() ? "온라인" : "오프라인");
-
-        }
+        return new CommandResult.Ok("유저 목록 갱신", users);
     }
 }

@@ -3,26 +3,26 @@ package com.nhnacademy.command;
 import com.nhnacademy.DTO.request.ChatRoomCreateRequest;
 import com.nhnacademy.DTO.response.ChatRoomCreateSuccessData;
 import com.nhnacademy.core.ClientContext;
+import com.nhnacademy.event.ClientEvent;
 import com.nhnacademy.protocol.Envelope;
 import com.nhnacademy.protocol.Header;
 import com.nhnacademy.protocol.MessageType;
 
-import java.io.IOException;
 import java.time.Instant;
-import java.util.Scanner;
 
-public class ChatRoomCreateCommand implements  Command{
-    @Override public String name(){ return "/roomcreate";}
-    @Override public String help(){ return "방생성";}
-    @Override public boolean requiresLogin() {return true;}
+public class ChatRoomCreateCommand implements Command {
+    @Override public String name(){ return "/roomcreate"; }
+    @Override public String help(){ return "방생성 (/roomcreate <roomName>)"; }
+    @Override public boolean requiresLogin(){ return true; }
 
     @Override
-    public void execute(ClientContext ctx, Scanner sc, String[] args) throws  Exception {
-        System.out.print("방 이름: ");
-        String roomName = sc.nextLine().trim();
+    public CommandResult execute(ClientContext ctx, String[] args) throws Exception {
+        if (args.length < 1) {
+            return new CommandResult.NeedInput("사용법: /roomcreate <roomName>", new String[]{"roomName"});
+        }
+        String roomName = String.join(" ", args).trim();
         if (roomName.isBlank()) {
-            System.out.println("[클라이언트] 방 이름을 입력해주세요.");
-            return;
+            return new CommandResult.Error("CLIENT.INVALID_INPUT", "roomName이 비어있음");
         }
 
         Envelope<ChatRoomCreateRequest> req = new Envelope<>(
@@ -30,10 +30,10 @@ public class ChatRoomCreateCommand implements  Command{
                 new ChatRoomCreateRequest(roomName)
         );
 
-        ChatRoomCreateSuccessData data = ctx.api().requestAndParse(req, MessageType.CHAT_ROOM_CREATE, ChatRoomCreateSuccessData.class);
+        ChatRoomCreateSuccessData data =
+                ctx.api().requestAndParse(req, MessageType.CHAT_ROOM_CREATE, ChatRoomCreateSuccessData.class);
 
-        System.out.println("[클라이언트] 방 생성 성공!");
-        System.out.println(" - 방 번호 : " + data.getRoomId());
-        System.out.println(" - 방 이름 : " + data.getRoomName());
+        ctx.eventBus().publish(new ClientEvent.RoomCreated(data));
+        return new CommandResult.Ok("방 생성 성공: " + data.getRoomName(), data);
     }
 }

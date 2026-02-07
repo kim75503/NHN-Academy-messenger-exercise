@@ -7,7 +7,11 @@ public class CommandRegistry {
     private final Map<String, Command> map = new LinkedHashMap<>();
 
     public void register(Command cmd){
-        map.put(cmd.name().toLowerCase(), cmd);
+        String key = cmd.name().toLowerCase();
+        if (map.containsKey(key)) {
+            throw new IllegalStateException("중복 커맨드 등록: " + cmd.name());
+        }
+        map.put(key, cmd);
     }
 
     public Command find(String name){
@@ -23,5 +27,4 @@ public class CommandRegistry {
         sb.append(String.format("%-15s - %s%n", "/exit", "프로그램 종료"));
         return sb.toString();
     }
-
 }
