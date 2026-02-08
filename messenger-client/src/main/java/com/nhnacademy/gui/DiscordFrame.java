@@ -14,6 +14,7 @@ public class DiscordFrame extends JFrame {
     private final ClientContext ctx;
     private final CommandRegistry registry;
     private final CommandExecutor executor;
+    private final java.util.Map<Long, String> roomNameById = new java.util.HashMap<>();
 
     // UI 모델
     private final java.util.LinkedHashSet<String> roomUserSet = new java.util.LinkedHashSet<>();
@@ -41,6 +42,20 @@ public class DiscordFrame extends JFrame {
     private boolean initialLoaded = false;
     private boolean loginDialogOpen = false;
 
+    // ===== View mode =====
+    private enum ViewMode { ROOM, DM }
+    private ViewMode viewMode = ViewMode.ROOM;
+
+    // 현재 보고 있는 DM 상대
+    private String currentDmPeer = null;
+
+    // DM 히스토리: 상대 id -> 메시지 리스트
+    private final java.util.Map<String, java.util.List<String>> dmHistory = new java.util.LinkedHashMap<>();
+
+    // DM 목록(왼쪽에 표시)
+    private final DefaultListModel<String> dmModel = new DefaultListModel<>();
+    private final JList<String> dmList = new JList<>(dmModel);
+
     public DiscordFrame(ClientContext ctx, CommandRegistry registry, CommandExecutor executor, EventBus eventBus) {
         this.ctx = ctx;
         this.registry = registry;
@@ -50,7 +65,7 @@ public class DiscordFrame extends JFrame {
 
 
 
-        setTitle("Messenger - Discord style (Swing)");
+        setTitle("Messenger - "+ ctx.session().getUserId());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1200, 750);
 
@@ -66,7 +81,27 @@ public class DiscordFrame extends JFrame {
         leftTop.add(btnRoomCreate);
 
         left.add(leftTop, BorderLayout.NORTH);
-        left.add(new JScrollPane(roomList), BorderLayout.CENTER);
+
+        JLabel roomsLabel = new JLabel("Rooms");
+        roomsLabel.setFont(roomsLabel.getFont().deriveFont(13f));
+
+        JLabel dmLabel = new JLabel("Direct Messages");
+        dmLabel.setFont(dmLabel.getFont().deriveFont(13f));
+
+        JPanel leftCenter = new JPanel(new GridLayout(2, 1, 8, 8));
+        JPanel roomsPanel = new JPanel(new BorderLayout(4, 4));
+        roomsPanel.add(roomsLabel, BorderLayout.NORTH);
+        roomsPanel.add(new JScrollPane(roomList), BorderLayout.CENTER);
+
+        JPanel dmPanel = new JPanel(new BorderLayout(4, 4));
+        dmPanel.add(dmLabel, BorderLayout.NORTH);
+        dmPanel.add(new JScrollPane(dmList), BorderLayout.CENTER);
+
+        leftCenter.add(roomsPanel);
+        leftCenter.add(dmPanel);
+
+        left.add(leftCenter, BorderLayout.CENTER);
+
 
         // ---------- Center: Chat ----------
         JPanel center = new JPanel(new BorderLayout(8, 8));
@@ -137,25 +172,6 @@ public class DiscordFrame extends JFrame {
             // 생성 후 목록 새로고침은 이벤트/응답 받으면 자동으로 해도 되고, 여기서 바로 호출해도 됨
             runCommand("/roomlist", new String[]{});
         });
-        btnLeave.addActionListener(e -> {
-            if (currentRoomId == null) return;
-            runCommand("/roomexit", new String[]{ String.valueOf(currentRoomId) });
-
-            currentRoomId = null;
-            titleLabel.setText("채팅");
-            setMessages(List.of());
-            setRoomUsers(List.of()); // ✅ room 유저 초기화
-        });
-
-        btnLeave.addActionListener(e -> {
-            if (currentRoomId == null) return;
-            runCommand("/roomexit", new String[]{ String.valueOf(currentRoomId) });
-
-            currentRoomId = null;
-            titleLabel.setText("채팅");
-            setMessages(List.of());
-            setRoomUsers(List.of()); // ✅ room 유저 초기화
-        });
 
 
 
@@ -164,12 +180,17 @@ public class DiscordFrame extends JFrame {
             String selected = roomList.getSelectedValue();
             if (selected == null) return;
 
+            viewMode = ViewMode.ROOM;
+            currentDmPeer = null;
             // room 표시 문자열 형태를 "roomId - roomName (userCount)" 같은 형태로 맞추고, 여기서 roomId만 파싱
-            Long roomId = parseRoomId(selected);
+            Long roomId = extractRoomId(selected);
             if (roomId == null) return;
 
+            String roomName = extractRoomName(selected);
+            if (roomName == null) roomName = "room#" + roomId;
+
             currentRoomId = roomId;
-            titleLabel.setText("채팅방 #" + roomId);
+            titleLabel.setText("채팅방: " + roomName);
 
             // 입장 + 히스토리 로드
             runCommand("/roomenter", new String[]{String.valueOf(roomId)});
@@ -178,11 +199,6 @@ public class DiscordFrame extends JFrame {
 
         btnSend.addActionListener(e -> sendMessage());
         inputField.addActionListener(e -> sendMessage()); // 엔터 전송
-
-        if (!ctx.session().isLoggedIn()) {
-            showLoginDialog();
-            return;
-        }
 
 
         roomUserList.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -208,6 +224,19 @@ public class DiscordFrame extends JFrame {
                 }
             }
         });
+
+        dmList.addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting()) return;
+            String selected = dmList.getSelectedValue();
+            if (selected == null) return;
+
+            String peerId = parseUserId(selected); // "moon" 또는 "moon (new)" 같은 표시여도 id만 뽑기
+            openDm(peerId);
+        });
+
+        if (!ctx.session().isLoggedIn()) {
+            showLoginDialog();
+        }
     }
 
     private void showLoginDialog() {
@@ -233,22 +262,80 @@ public class DiscordFrame extends JFrame {
 
 
     private void sendMessage() {
+        String text = inputField.getText().trim();
+        if (text.isBlank()) return;
+        inputField.setText("");
+
+        // 1) 슬래시 커맨드면 실행 (하지만 /w는 DM 히스토리에 넣어야 함)
+        if (text.startsWith("/")) {
+            runSlashCommand(text);
+            return;
+        }
+
+        // 2) DM 모드면 DM 전송
+        if (viewMode == ViewMode.DM) {
+            if (currentDmPeer == null) {
+                JOptionPane.showMessageDialog(this, "DM 상대를 먼저 선택하세요.");
+                return;
+            }
+            runCommand("/w", new String[]{ currentDmPeer, text });
+            appendDm(currentDmPeer, "[me -> " + currentDmPeer + "] " + text); // optimistic
+            return;
+        }
+
+        // 3) ROOM 모드면 방에 send
         if (currentRoomId == null) {
             JOptionPane.showMessageDialog(this, "방을 먼저 선택하세요.");
             return;
         }
-        String text = inputField.getText().trim();
-        if (text.isBlank()) return;
-
-        inputField.setText("");
-
-        // /send <roomId> <message...> 형태라 args 배열을 [roomId, ...words]
-        String[] args = buildSendArgs(currentRoomId, text);
-        runCommand("/send", args);
-
-        // 내 메시지는 optimistic append(선택)
+        runCommand("/send", buildSendArgs(currentRoomId, text));
         appendMessage("[me] " + text);
     }
+
+
+    private void runSlashCommand(String line) {
+        // 예: "/w moon hi there" 또는 "/roomlist"
+        String[] parts = line.trim().split("\\s+", 3);
+        String cmd = parts[0];
+
+        // /w는 message에 공백이 들어가므로 3개로 자르는 게 중요함
+        if ("/w".equalsIgnoreCase(cmd)) {
+            if (parts.length < 3) {
+                JOptionPane.showMessageDialog(this, "사용법: /w <receiverId> <message...>");
+                return;
+            }
+            String peer = parts[1];
+            String msg = parts[2];
+
+            openDm(peer); // DM 창으로 전환(디스코드 느낌)
+            runCommand("/w", new String[]{ peer, msg });
+
+            appendDm(peer, "[me -> " + peer + "] " + msg); // ✅ DM 히스토리에 저장
+            return;
+        }
+
+        // /send를 직접 칠 수도 있게 하고 싶으면:
+        // /send <message...> 를 현재방에 보내기
+        if ("/send".equalsIgnoreCase(cmd)) {
+            if (currentRoomId == null) {
+                JOptionPane.showMessageDialog(this, "방을 먼저 선택하세요.");
+                return;
+            }
+            if (parts.length < 2) return;
+            String msg = line.substring(cmd.length()).trim();
+            String[] args = buildSendArgs(currentRoomId, msg);
+            runCommand("/send", args);
+            appendMessage("[me] " + msg);
+            return;
+        }
+
+        // 그 외 커맨드: args는 공백 split로 처리 (간단 버전)
+        String[] args = (parts.length >= 2) ? line.substring(cmd.length()).trim().split("\\s+") : new String[]{};
+        if (args.length == 1 && args[0].isBlank()) args = new String[]{};
+
+        runCommand(cmd, args);
+    }
+
 
     private void runCommand(String commandName, String[] args) {
         Command cmd = registry.find(commandName);
@@ -268,6 +355,7 @@ public class DiscordFrame extends JFrame {
 
     private void handleResult(Command cmd, String[] prevArgs, CommandResult result) {
         if ("/login".equalsIgnoreCase(cmd.name()) && result instanceof CommandResult.Ok) {
+            setTitle("Messenger - " + ctx.session().getUserId());
             if (!initialLoaded) {
                 initialLoaded = true;
                 runCommand("/userlist", new String[]{});
@@ -323,10 +411,6 @@ public class DiscordFrame extends JFrame {
     }
 
     // ====== SwingEventListener가 호출할 화면 갱신 메서드들 ======
-    public void setRoomsFromDisplayStrings(java.util.List<String> rooms) {
-        roomModel.clear();
-        for (String r : rooms) roomModel.addElement(r);
-    }
 
     public void setUsers(java.util.List<String> users) {
         userModel.clear();
@@ -352,10 +436,12 @@ public class DiscordFrame extends JFrame {
     private void openWhisperDialog(String receiverId) {
         if (receiverId == null || receiverId.isBlank()) return;
 
-        String msg = javax.swing.JOptionPane.showInputDialog(this, receiverId + "에게 보낼 메시지");
+        String msg = JOptionPane.showInputDialog(this, receiverId + "에게 보낼 메시지");
         if (msg == null || msg.isBlank()) return;
 
-        // /w <receiverId> <message...>
+        // DM 뷰로 이동
+        openDm(receiverId);
+
         runCommand("/w", new String[]{ receiverId, msg.trim() });
     }
 
@@ -404,12 +490,93 @@ public class DiscordFrame extends JFrame {
         }
     }
 
+    private void openDm(String peerId) {
+        if (peerId == null || peerId.isBlank()) return;
+
+        viewMode = ViewMode.DM;
+        currentDmPeer = peerId;
+        titleLabel.setText("DM: " + peerId);
+
+        // DM 히스토리 보여주기
+        java.util.List<String> list = dmHistory.getOrDefault(peerId, java.util.List.of());
+        setMessages(list);
+    }
+
+    public void onDmSent(String receiverId, String message, long messageId) {
+        String peer = receiverId;
+        String line = "[me -> " + peer + "] " + message + " (id=" + messageId + ")";
+        appendDm(peer, line);
+    }
+
+    public void onDmReceived(String senderId, String message, long messageId) {
+        String peer = senderId;
+        String line = "[" + peer + " -> me] " + message + " (id=" + messageId + ")";
+        appendDm(peer, line);
+    }
+
+    private void appendDm(String peerId, String line) {
+        dmHistory.computeIfAbsent(peerId, k -> new java.util.ArrayList<>()).add(line);
+        ensureDmListed(peerId);
+
+        // 지금 보고 있는 DM이면 즉시 중앙에 반영
+        if (viewMode == ViewMode.DM && peerId.equals(currentDmPeer)) {
+            appendMessage(line);
+        }
+    }
+
+    private void ensureDmListed(String peerId) {
+        // dmModel에 없으면 추가
+        for (int i = 0; i < dmModel.size(); i++) {
+            if (parseUserId(dmModel.get(i)).equals(peerId)) return;
+        }
+        dmModel.addElement(peerId);
+    }
+
 
 
     public void setAllUsers(java.util.List<String> users) {
         allUserModel.clear();
         for (String u : users) allUserModel.addElement(u);
     }
+
+    public void setRoomsFromDisplayStrings(java.util.List<String> rooms) {
+        System.out.println("rooms from server = " + rooms);
+        roomModel.clear();
+        roomNameById.clear();
+
+        for (String r : rooms) {
+            System.out.println("room display = [" + r + "] name=[" + extractRoomName(r) + "]");
+            roomModel.addElement(r);
+            Long id = extractRoomId(r);
+            String name = extractRoomName(r);
+            if (id != null && name != null) roomNameById.put(id, name);
+        }
+
+        roomList.clearSelection();
+    }
+
+
+    private static Long extractRoomId(String s) {
+        if (s == null) return null;
+        var m = java.util.regex.Pattern.compile("(\\d+)").matcher(s);
+        if (!m.find()) return null;
+        return Long.parseLong(m.group(1));
+    }
+
+    // "1 test1 (2)" -> "test1"
+    private static String extractRoomName(String s) {
+        if (s == null) return null;
+
+        // 앞의 id 제거
+        s = s.trim().replaceFirst("^\\d+\\s*", "");
+
+        // 뒤의 "(2)" 같은 userCount 제거
+        s = s.replaceFirst("\\s*\\(\\d+\\)\\s*$", "");
+
+        s = s.trim();
+        return s.isBlank() ? null : s;
+    }
+
 
 
 }
