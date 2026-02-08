@@ -5,9 +5,13 @@ import com.nhnacademy.core.ClientContext;
 import com.nhnacademy.event.EventBus;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
 import java.util.ArrayList;
 import java.util.List;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 public class DiscordFrame extends JFrame {
 
@@ -53,6 +57,8 @@ public class DiscordFrame extends JFrame {
         setTitle("Messenger - Discord style (Swing)");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1200, 750);
+        // 프레임 전체 배경색 설정
+        getContentPane().setBackground(DiscordStyle.BG_BLACK);
 
         // ---------- Left: Rooms ----------
         JPanel left = new JPanel(new BorderLayout(8, 8));
@@ -66,28 +72,82 @@ public class DiscordFrame extends JFrame {
         leftTop.add(btnRoomCreate);
 
         left.add(leftTop, BorderLayout.NORTH);
-        left.add(new JScrollPane(roomList), BorderLayout.CENTER);
+        // 스크롤 패널 없애기
+        JScrollPane roomSp = new JScrollPane(roomList);
+        DiscordStyle.setupScrollPane(roomSp, DiscordStyle.BG_BLACK);
+        left.add(roomSp, BorderLayout.CENTER);
 
+        left.setBackground(DiscordStyle.BG_BLACK);
+        leftTop.setOpaque(false);
+        DiscordStyle.setupButton(btnRoomRefresh, DiscordStyle.DISCORD_BLUE);
+        DiscordStyle.setupButton(btnRoomCreate, new Color(35, 165, 89));
+        DiscordStyle.setupList(roomList, DiscordStyle.BG_SIDEBAR);
         // ---------- Center: Chat ----------
-        JPanel center = new JPanel(new BorderLayout(8, 8));
-        center.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        JPanel center = new JPanel(new BorderLayout());
+        center.setBackground(DiscordStyle.BG_BLACK);
+        center.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 8));
 
         JPanel centerTop = new JPanel(new BorderLayout());
-        titleLabel.setFont(titleLabel.getFont().deriveFont(16f));
-        centerTop.add(titleLabel, BorderLayout.WEST);
+        centerTop.setBackground(DiscordStyle.BG_BLACK);
+        centerTop.setPreferredSize(new Dimension(0, 50));
+        centerTop.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, DiscordStyle.LINE_GRAY));
+        JPanel leftSpacer = new JPanel();
+        leftSpacer.setPreferredSize(new Dimension(80, 0));
+        leftSpacer.setOpaque(false);
+        centerTop.add(leftSpacer, BorderLayout.WEST);
+
+        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 15f));
+        titleLabel.setForeground(Color.WHITE);
+        titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        centerTop.add(titleLabel, BorderLayout.CENTER);
+
+        JButton btnLeave = new JButton("나가기");
+        // 평소엔 어두운 회색, 호버 시 파란색으로 변합니다.
+        DiscordStyle.setupButton(btnLeave, new Color(45, 47, 52));
+        centerTop.add(btnLeave, BorderLayout.EAST);
+
         center.add(centerTop, BorderLayout.NORTH);
 
+        // 날짜선
+        JPanel chatContentWrapper = new JPanel(new BorderLayout());
+        chatContentWrapper.setOpaque(false);
+
+        LocalDate now = LocalDate.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("< yyyy년 M월 d일 >");
+        DiscordStyle.DiscordSeperator dateLine = new DiscordStyle.DiscordSeperator(now.format(formatter));
+        chatContentWrapper.add(dateLine, BorderLayout.NORTH);
+
         messageList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        center.add(new JScrollPane(messageList), BorderLayout.CENTER);
+        DiscordStyle.setupList(messageList, DiscordStyle.BG_BLACK);
+
+        JScrollPane messageSp = new JScrollPane(messageList);
+        DiscordStyle.setupScrollPane(messageSp, DiscordStyle.BG_BLACK);
+        chatContentWrapper.add(messageSp, BorderLayout.CENTER);
+
+        center.add(chatContentWrapper, BorderLayout.CENTER);
+
+        JPanel inputBar = new JPanel(new BorderLayout(12, 0));
+        inputBar.setOpaque(false);
+        inputBar.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+
+        inputField.setBackground(new Color(30, 31, 34));
+        inputField.setForeground(Color.WHITE);
+        inputField.setCaretColor(Color.WHITE);
+        inputField.setBorder(BorderFactory.createCompoundBorder(
+                new DiscordStyle.RoundedBorder(20, DiscordStyle.LINE_GRAY),
+                BorderFactory.createEmptyBorder(10, 15, 10, 15)
+        ));
 
         JButton btnSend = new JButton("전송");
-        JPanel inputBar = new JPanel(new BorderLayout(8, 8));
+        DiscordStyle.setupButton(btnSend, DiscordStyle.DISCORD_BLUE);
+        btnSend.setBorder(BorderFactory.createCompoundBorder(
+                new DiscordStyle.RoundedBorder(10, DiscordStyle.DISCORD_BLUE),
+                BorderFactory.createEmptyBorder(5, 15, 5, 15)
+        ));
+
         inputBar.add(inputField, BorderLayout.CENTER);
         inputBar.add(btnSend, BorderLayout.EAST);
         center.add(inputBar, BorderLayout.SOUTH);
-
-        JButton btnLeave = new JButton("나가기");
-        centerTop.add(btnLeave, BorderLayout.EAST);
 
         btnLeave.addActionListener(e -> {
             if (currentRoomId == null) return;
@@ -97,7 +157,9 @@ public class DiscordFrame extends JFrame {
             setUsers(List.of());
             setMessages(List.of());
         });
-
+        roomList.setCellRenderer(new DiscordStyle.RoomIconRenderer());
+        roomUserList.setCellRenderer(new DiscordStyle.UserStatusRender());
+        allUserList.setCellRenderer(new DiscordStyle.UserStatusRender());
         // ---------- Right: Users ----------
         JPanel right = new JPanel(new BorderLayout(8, 8));
         right.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
@@ -106,15 +168,32 @@ public class DiscordFrame extends JFrame {
         usersLabel.setFont(usersLabel.getFont().deriveFont(14f));
         right.add(usersLabel, BorderLayout.NORTH);
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Room", new JScrollPane(roomUserList));
-        tabs.addTab("All", new JScrollPane(allUserList));
+        tabs.setBorder(null);
+
+        JScrollPane roomUserSp = new JScrollPane(roomUserList);
+        DiscordStyle.setupScrollPane(roomUserSp, DiscordStyle.BG_BLACK);
+
+        JScrollPane allUserSp = new JScrollPane(allUserList);
+        DiscordStyle.setupScrollPane(allUserSp, DiscordStyle.BG_BLACK);
+
+        tabs.addTab("Room", roomUserSp);
+        tabs.addTab("All", allUserSp);
+        DiscordStyle.setupTabbedPane(tabs);
 
         right.add(tabs, BorderLayout.CENTER);
+        roomUserList.setCellRenderer(new DiscordStyle.UserStatusRender());
+        allUserList.setCellRenderer(new DiscordStyle.UserStatusRender());
         JButton btnAllUserRefresh = new JButton("전체유저 새로고침");
+        DiscordStyle.setupButton(btnAllUserRefresh, new Color(45,47,52));
         right.add(btnAllUserRefresh, BorderLayout.SOUTH);
 
         btnAllUserRefresh.addActionListener(e -> runCommand("/userlist", new String[]{}));
 
+        right.setBackground(DiscordStyle.BG_BLACK);
+        usersLabel.setForeground(DiscordStyle.BG_TEXT_PRIMARY);
+        DiscordStyle.setupList(roomUserList, DiscordStyle.BG_CHANNELS);
+        DiscordStyle.setupList(allUserList, DiscordStyle.BG_CHANNELS);
+        DiscordStyle.setupButton(btnAllUserRefresh, new Color(78, 80, 88));
         // ---------- Split ----------
         JSplitPane centerRight = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, center, right);
         centerRight.setResizeWeight(0.75);
@@ -124,6 +203,11 @@ public class DiscordFrame extends JFrame {
 
         setContentPane(all);
 
+        // 스플릿바 디자인 깔끔하게 정리
+        centerRight.setDividerSize(1);
+        centerRight.setBorder(null);
+        all.setDividerSize(1);
+        all.setBorder(null);
         // ---------- EventBus Listener (화면 갱신) ----------
         eventBus.add(new SwingEventListener(this));
 
@@ -131,11 +215,13 @@ public class DiscordFrame extends JFrame {
         btnRoomRefresh.addActionListener(e -> runCommand("/roomlist", new String[]{}));
 
         btnRoomCreate.addActionListener(e -> {
-            String roomName = JOptionPane.showInputDialog(this, "방 이름 입력");
-            if (roomName == null || roomName.isBlank()) return;
-            runCommand("/roomcreate", new String[]{roomName.trim()});
-            // 생성 후 목록 새로고침은 이벤트/응답 받으면 자동으로 해도 되고, 여기서 바로 호출해도 됨
-            runCommand("/roomlist", new String[]{});
+            RoomCreateDialog dialog = new RoomCreateDialog(this);
+            dialog.setVisible(true);
+            String roomName = dialog.getRoomName();
+            if (roomName != null && !roomName.isBlank()) {
+                runCommand("/roomcreate", new String[]{roomName.trim()});
+                runCommand("/roomlist", new String[]{});
+            }
         });
         btnLeave.addActionListener(e -> {
             if (currentRoomId == null) return;
@@ -156,22 +242,17 @@ public class DiscordFrame extends JFrame {
             setMessages(List.of());
             setRoomUsers(List.of()); // ✅ room 유저 초기화
         });
-
-
 
         roomList.addListSelectionListener(e -> {
             if (e.getValueIsAdjusting()) return;
             String selected = roomList.getSelectedValue();
             if (selected == null) return;
-
-            // room 표시 문자열 형태를 "roomId - roomName (userCount)" 같은 형태로 맞추고, 여기서 roomId만 파싱
+            String[] parts = selected.split("\\s+");
+            String roomName = (parts.length >= 2) ? parts[1] : selected;
             Long roomId = parseRoomId(selected);
             if (roomId == null) return;
-
             currentRoomId = roomId;
-            titleLabel.setText("채팅방 #" + roomId);
-
-            // 입장 + 히스토리 로드
+            titleLabel.setText("# " + roomName);
             runCommand("/roomenter", new String[]{String.valueOf(roomId)});
             runCommand("/history", new String[]{String.valueOf(roomId), "50"});
         });
@@ -209,29 +290,19 @@ public class DiscordFrame extends JFrame {
             }
         });
     }
-
     private void showLoginDialog() {
         if (loginDialogOpen) return;
         loginDialogOpen = true;
-        try {
-            JTextField idField = new JTextField();
-            JPasswordField pwField = new JPasswordField();
-            Object[] inputs = {"아이디", idField, "비밀번호", pwField};
 
-            int ok = JOptionPane.showConfirmDialog(this, inputs, "로그인", JOptionPane.OK_CANCEL_OPTION);
-            if (ok != JOptionPane.OK_OPTION) return;
+        LoginDialog dialog = new LoginDialog(this);
+        dialog.setVisible(true); // 여기서 대기
 
-            String id = idField.getText().trim();
-            String pw = new String(pwField.getPassword()).trim();
-            if (id.isBlank() || pw.isBlank()) return;
-
-            runCommand("/login", new String[]{id, pw});
-        } finally {
-            loginDialogOpen = false;
+        if (dialog.isSuccessful()) {
+            runCommand("/login", new String[]{dialog.getUserId(), dialog.getPassword()});
         }
+
+        loginDialogOpen = false;
     }
-
-
     private void sendMessage() {
         if (currentRoomId == null) {
             JOptionPane.showMessageDialog(this, "방을 먼저 선택하세요.");
@@ -242,12 +313,18 @@ public class DiscordFrame extends JFrame {
 
         inputField.setText("");
 
-        // /send <roomId> <message...> 형태라 args 배열을 [roomId, ...words]
+        String time = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("a h:mm"));
+
+        // [수정] HTML 태그로 아이디는 노란색 굵게, 시간은 회색 작게 표시
+        String formattedMsg = "<html><div style='margin-bottom:5px;'>" +
+                "<b><font color='#FEE75C'>me</font></b> " +
+                "<font color='#949BA4' size='2'>" + time + "</font><br>" +
+                "<font color='white'>" + text + "</font></div></html>";
+
         String[] args = buildSendArgs(currentRoomId, text);
         runCommand("/send", args);
 
-        // 내 메시지는 optimistic append(선택)
-        appendMessage("[me] " + text);
+        appendMessage(formattedMsg);
     }
 
     private void runCommand(String commandName, String[] args) {
@@ -341,7 +418,9 @@ public class DiscordFrame extends JFrame {
     }
 
     public void appendMessage(String msg) {
-        messageModel.addElement(msg);
+        String wrappedMsg = "<html><body style='width: 550px; padding: 5px 15px; word-wrap: break-word;'>"
+                + msg + "</body></html>";
+        messageModel.addElement(wrappedMsg);
         messageList.ensureIndexIsVisible(messageModel.size() - 1);
     }
 
@@ -371,7 +450,7 @@ public class DiscordFrame extends JFrame {
         roomUserModel.clear();
         for (String u : users) {
             if (u == null) continue;
-            String id = u.trim();
+            String id = u.trim()+ " (온라인)";
             if (id.isBlank()) continue;
             if (roomUserSet.add(id)) {
                 roomUserModel.addElement(id);
@@ -403,8 +482,6 @@ public class DiscordFrame extends JFrame {
             }
         }
     }
-
-
 
     public void setAllUsers(java.util.List<String> users) {
         allUserModel.clear();
