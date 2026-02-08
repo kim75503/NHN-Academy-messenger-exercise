@@ -76,8 +76,14 @@ public class SwingEventListener implements ClientEventListener {
 
         if (event instanceof ClientEvent.PushPrivateMessage e) {
             PrivateMessagePushData d = (PrivateMessagePushData) e.data();
-            frame.appendMessage(String.format("[DM] %s -> %s : %s (messageId=%d)",
-                    d.getSenderId(), d.getReceiverId(), d.getContent(), d.getMessageId()));
+            frame.onDmReceived(d.getSenderId(), d.getContent(), d.getMessageId());
+            return;
+        }
+
+        if (event instanceof ClientEvent.PrivateMessageSent e) {
+            PrivateMessageSuccessData d = (PrivateMessageSuccessData) e.data();
+
+            frame.onDmSent(d.getReceiverId(), d.getMessage(), d.getMessageId());
             return;
         }
 
